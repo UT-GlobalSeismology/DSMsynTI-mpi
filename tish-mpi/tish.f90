@@ -119,6 +119,7 @@ program tish
   real(8) :: work(4 * maxNGrid - 4)  ! Working array for matrix computations.
   complex(8) :: cwork(4 * maxNGrid - 4)  ! Working array for matrix computations.
   complex(8) :: dr(maxNGrid), z(maxNGrid), gdr(3)  ! Working arrays used when solving linear equations.
+  integer :: inputError  ! Error code from readInput (0: normal).
 
   ! Constants
   real(8) :: eps = -1.d0
@@ -141,7 +142,8 @@ program tish
   ! --- read parameters ---
   call readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, imin, imax, &
     nZone, rminOfZone, rmaxOfZone, rhoPolynomials, vsvPolynomials, vshPolynomials, qmuOfZone, &
-    r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output)
+    r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output, inputError)
+  if (inputError /= 0) stop
 
   ! --- computing the required parameters ---
   rmin = rminOfZone(1)

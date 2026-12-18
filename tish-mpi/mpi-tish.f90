@@ -25,6 +25,7 @@
 
 program tish
   use FileIO
+  use iso_fortran_env, only: output_unit   !!!diff from non-mpi
   implicit none
 
   !----------------------------<<constants>>----------------------------
@@ -119,6 +120,7 @@ program tish
   real(8) :: work(4 * maxNGrid - 4)  ! Working array for matrix computations.
   complex(8) :: cwork(4 * maxNGrid - 4)  ! Working array for matrix computations.
   complex(8) :: dr(maxNGrid), z(maxNGrid), gdr(3)  ! Working arrays used when solving linear equations.
+  integer :: inputError  ! Error code from readInput (0: normal).
 
   ! Constants
   real(8) :: eps = -1.d0
@@ -156,7 +158,12 @@ program tish
   if (my_rank == 0) then   !!!diff from non-mpi
     call readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, imin, imax, &
       nZone, rminOfZone, rmaxOfZone, rhoPolynomials, vsvPolynomials, vshPolynomials, qmuOfZone, &
-      r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output)
+      r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output, inputError)
+    ! When the input is invalid, abort all ranks. (Otherwise, the other ranks would wait forever in MPI_BCAST.)
+    if (inputError /= 0) then
+      flush(output_unit)  ! Make sure the error message is output before aborting.
+      call MPI_ABORT(MPI_COMM_WORLD, 1, ierr)
+    end if
   end if
   ! share input values
   call MPI_BCAST(re, 1, MPI_DOUBLE_PRECISION, 0, MPI_COMM_WORLD, ierr)   !!!diff from non-mpi
@@ -225,6 +232,8 @@ program tish
       close(11)
     end if
   end if
+  ! Wait until rank 0 finishes creating the files, before any rank appends to them.   !!!diff from non-mpi
+  call MPI_BARRIER(MPI_COMM_WORLD, ierr)
 
 
   ! ########################## Option for shallow events ##########################
