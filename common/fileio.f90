@@ -17,13 +17,13 @@ contains
     integer, intent(in) :: append  ! Whether to append to existing file (0:create, 1:append).
 
     if (spcFormat == 0 .and. append == 0) then
-      open(unit=unitNum, file=trim(fileName), status='unknown', &
+      open(unit=unitNum, file=trim(fileName), status='replace', &
         form='unformatted', access='stream', convert='big_endian')
     else if (spcFormat == 0 .and. append == 1) then
       open(unit=unitNum, file=trim(fileName), position='append', status='unknown', &
         form='unformatted', access='stream', convert='big_endian')
     else if (spcFormat == 1 .and. append == 0) then
-      open(unit=unitNum, file=trim(fileName), status='unknown')
+      open(unit=unitNum, file=trim(fileName), status='replace')
     else if (spcFormat == 1 .and. append == 1) then
       open(unit=unitNum, file=trim(fileName), position='append', status='unknown')
     else
