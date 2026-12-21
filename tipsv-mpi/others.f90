@@ -25,7 +25,7 @@ subroutine readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, i
   real(8), intent(out) :: vsvPolynomials(4,*), vshPolynomials(4,*), etaPolynomials(4,*)
   !:::::::::::::::::::::::::::::::::::::::::: Polynomial functions of rho [g/cm^3], vpv, vph, vsv, vsh [km/s], and eta structure.
   real(8), intent(out) :: qmuOfZone(*), qkappaOfZone(*)  ! Qmu and Qkappa of each zone.
-  real(8), intent(out) :: r0, eqlat, eqlon, mt(3,3)  ! Depth [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(out) :: r0, eqlat, eqlon, mt(3,3)  ! Radius [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
   integer, intent(out) :: nReceiver  ! Number of receivers.
   real(8), intent(out) :: lat(*), lon(*)  ! Coordinates [deg] of receivers.
   real(8), intent(out) :: theta(*), phi(*)  ! Colatitude and longitude of receivers with event at north pole [rad].
@@ -63,6 +63,13 @@ subroutine readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, i
   read(11,*) omegaI  ! adamp (for artificial damping)
   omegaI = -log(omegaI) / tlen  ! omegai [1/s]
   read(11,*) imin, imax  ! index of minimum and maximum frequency
+  ! Check ratc here, because the cut-off grid cannot be found when it is 1 or larger.
+  if (ratc >= 1.d0) then
+    write(*,*) 'ratc must be smaller than 1. (readInput)'
+    ier = 1
+    close(11)
+    return
+  end if
 
   ! earth structure
   read(11,*) nZone
@@ -104,6 +111,14 @@ subroutine readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, i
       return
     end if
     call computeThetaPhi(eqlat, eqlon, lat(i), lon(i), theta(i), phi(i))
+    ! Check that the receiver is not at the epicenter or antipode, where horizontal components cannot be defined.
+    !  (sin(theta) < 1.d-6 means within about 6 m from these points on the Earth's surface.)
+    if (sin(theta(i)) < 1.d-6) then
+      write(*,*) 'Receiver is too close to the epicenter or antipode. (readInput)'
+      ier = 1
+      close(11)
+      return
+    end if
   end do
 
   do i = 1, nReceiver

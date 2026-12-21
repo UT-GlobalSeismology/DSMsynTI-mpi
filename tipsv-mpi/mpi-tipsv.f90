@@ -53,7 +53,7 @@ program tipsv
   real(8) :: qmuOfZone(maxNZone), qkappaOfZone(maxNZone)  ! Qmu and Qkappa of each zone.
 
   ! Variables for the source
-  real(8) :: r0, eqlat, eqlon, mt(3, 3)  ! Depth [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
+  real(8) :: r0, eqlat, eqlon, mt(3, 3)  ! Radius [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
   real(8) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
 
   ! Variables for the receivers

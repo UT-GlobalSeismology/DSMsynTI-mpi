@@ -198,7 +198,7 @@ subroutine omegaLoopForShallowEvent(omega, omegaI, maxL, maxNGridSolid, maxNGrid
   real(8), intent(in) :: vsvPolynomials(4,nZone), vshPolynomials(4,nZone), etaPolynomials(4,nZone)
   !:::::::::::::::::::::::::::::::::::::::::: Polynomial functions of rho [g/cm^3], vpv, vph, vsv, vsh [km/s], and eta structure.
   real(8), intent(in) :: qmuOfZone(nZone), qkappaOfZone(nZone)  ! Qmu and Qkappa of each zone.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
   real(8), intent(in) :: ratc  ! Threshold amplitude ratio for vertical grid cut-off.
   real(8), intent(in) :: ratl  ! Threshold amplitude ratio for angular order cut-off.
@@ -403,7 +403,7 @@ subroutine omegaLoop(omega, omegaI, maxL, maxNGridSolid, maxNGridFluid, &
   real(8), intent(in) :: vsvPolynomials(4,nZone), vshPolynomials(4,nZone), etaPolynomials(4,nZone)
   !:::::::::::::::::::::::::::::::::::::::::: Polynomial functions of rho [g/cm^3], vpv, vph, vsv, vsh [km/s], and eta structure.
   real(8), intent(in) :: qmuOfZone(nZone), qkappaOfZone(nZone)  ! Qmu and Qkappa of each zone.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
   integer, intent(in) :: nReceiver  ! Number of receivers.
   real(8), intent(in) :: theta(nReceiver), phi(nReceiver)  ! Colatitude and longitude of receiver with event at north pole [rad].
@@ -624,7 +624,7 @@ subroutine formAndSolveEquation(l, m, largeL, iZoneOfSource, iLayerOfSource, oCo
   integer, intent(in) :: iZoneOfSource  ! Which zone the source is in.
   integer, intent(in) :: iLayerOfSource  ! Which layer the source is in.
   integer, intent(in) :: oColumnOfSource  ! Index of the first column in the band matrix for the layer with source.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
   complex(8), intent(in) :: ya(4), yb(4), yc(4), yd(4)
   real(8), intent(in) :: rmin  ! Minimum radius of region considered [km].

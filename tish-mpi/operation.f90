@@ -127,7 +127,7 @@ subroutine omegaLoopForShallowEvent(omega, omegaI, maxL, nZone, rmaxOfZone, vsvP
   real(8), intent(in) :: rmaxOfZone(nZone)  ! Upper radii of each zone [km].
   real(8), intent(in) :: vsvPolynomials(4,nZone)  ! Polynomial function of vsv [km/s] structure.
   real(8), intent(in) :: qmuOfZone(nZone)  ! Qmu of each zone.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecL0  ! Elastic modulus L at source position [10^10 dyn/cm^2 = GPa].
   real(8), intent(in) :: ratc  ! Threshold amplitude ratio for vertical grid cut-off.
   real(8), intent(in) :: ratl  ! Threshold amplitude ratio for angular order cut-off.
@@ -257,7 +257,7 @@ subroutine omegaLoop(omega, omegaI, maxL, nZone, rmaxOfZone, vsvPolynomials, qmu
   real(8), intent(in) :: rmaxOfZone(nZone)  ! Upper radii of each zone [km].
   real(8), intent(in) :: vsvPolynomials(4,nZone)  ! Polynomial function of vsv [km/s] structure.
   real(8), intent(in) :: qmuOfZone(nZone)  ! Qmu of each zone.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecL0  ! Elastic modulus L at source position [10^10 dyn/cm^2 = GPa].
   integer, intent(in) :: nReceiver  ! Number of receivers.
   real(8), intent(in) :: theta(nReceiver), phi(nReceiver)  ! Colatitude and longitude of receiver with event at north pole [rad].
@@ -404,7 +404,7 @@ subroutine formAndSolveEquation(l, m, iZoneOfSource, iLayerOfSource, r0, mt, ecL
   integer, intent(in) :: m  ! Azimuthal order.
   integer, intent(in) :: iZoneOfSource  ! Which zone the source is in.
   integer, intent(in) :: iLayerOfSource  ! Which layer the source is in.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecL0  ! Elastic modulus L at source position [10^10 dyn/cm^2 = GPa].
   complex(8), intent(in) :: coefQmu(*)  ! Coefficients to multiply to elastic moduli for attenuation at each zone.
   complex(8), intent(in) :: aaParts(4), aSourceParts(8)  ! Unassembled A matrix [10^12 kg/s^2].

@@ -203,7 +203,7 @@ subroutine computeG(l, m, iLayerOfSource, r0, mt, ecL0, coefQmu, aaParts, aSourc
   integer, intent(in) :: l  ! Angular order.
   integer, intent(in) :: m  ! Azimuthal order.
   integer, intent(in) :: iLayerOfSource  ! Which layer the source is in.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecL0  ! Elastic modulus L at source position [10^10 dyn/cm^2 = GPa].
   complex(8), intent(in) :: coefQmu  ! Coefficient to multiply to elastic moduli for attenuation.
   complex(8), intent(in) :: aaParts(4), aSourceParts(8)  ! Unassembled A matrix [10^12 kg/s^2].
