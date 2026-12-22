@@ -230,6 +230,8 @@ subroutine omegaLoopForShallowEvent(omega, omegaI, maxL, nZone, rmaxOfZone, vsvP
     ! Decide cut-off depth (at a certain interval of l).
     if (mod(l, 100) == 0) then
       call computeCutoffGrid(nGrid, amplitudeAtGrid(:), ratc, cutoffGrid)
+      ! The cut-off grid must not be above the source, so that the source is inside the region to solve.
+      cutoffGrid = min(cutoffGrid, iLayerOfSource)
     end if
 
   end do  ! l-loop
@@ -382,6 +384,8 @@ subroutine omegaLoop(omega, omegaI, maxL, nZone, rmaxOfZone, vsvPolynomials, qmu
     ! Decide cut-off depth (at a certain interval of l).
     if (mod(l, 100) == 0) then
       call computeCutoffGrid(nGrid, amplitudeAtGrid(:), ratc, cutoffGrid)
+      ! The cut-off grid must not be above the source, so that the source is inside the region to solve.
+      cutoffGrid = min(cutoffGrid, iLayerOfSource)
     end if
 
   end do  ! l-loop

@@ -21,7 +21,7 @@ mpi-tish: $(OBJS0) $(OBJS1)
 
 # For compiling mpi-tish.o, check fileio.mod and mpi-tish.f90.
 mpi-tish.o: mpi-tish.f90 fileio.mod
-	$(FC1) $(FFLAGS) -c $< -fdec -o $@
+	$(FC1) $(FFLAGS) -c $< -o $@
 
 # For compiling tish.o, check fileio.mod in addition to tish.f90.
 tish.o: fileio.mod

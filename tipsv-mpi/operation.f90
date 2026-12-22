@@ -366,6 +366,8 @@ subroutine omegaLoopForShallowEvent(omega, omegaI, maxL, maxNGridSolid, maxNGrid
     if (mod(l, 100) == 0) then
       call computeCutoffColumn(nZone, phaseOfZone(:), nGrid, oGridOfZone(:), nColumn, oColumnOfZone(:), &
         amplitudeAtColumn(:), ratc, cutoffColumn)
+      ! The cut-off column must not be above the source, so that the source is inside the region to solve.
+      cutoffColumn = min(cutoffColumn, oColumnOfSource - 2)
     end if
 
   end do  ! l-loop
@@ -599,6 +601,8 @@ subroutine omegaLoop(omega, omegaI, maxL, maxNGridSolid, maxNGridFluid, &
     if (mod(l, 100) == 0) then
       call computeCutoffColumn(nZone, phaseOfZone(:), nGrid, oGridOfZone(:), nColumn, oColumnOfZone(:), &
         amplitudeAtColumn(:), ratc, cutoffColumn)
+      ! The cut-off column must not be above the source, so that the source is inside the region to solve.
+      cutoffColumn = min(cutoffColumn, oColumnOfSource - 2)
     end if
 
   end do  ! l-loop
