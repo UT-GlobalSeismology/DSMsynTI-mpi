@@ -676,6 +676,10 @@ subroutine formAndSolveEquation(l, m, largeL, iZoneOfSource, iLayerOfSource, oCo
     ! Decompose matrix A.
     call decomposeAByGauss(aSmall(:, startColumn:), 1, nQuasiColumn - startColumn + 1, 1, eps, z(startColumn:), &
       w(startColumn:), ll, lli, llj, ier)
+    if (ier /= 0) then
+      write(*,*) 'l, m, ier: ', l, m, ier
+      stop 'Matrix A is singular. (formAndSolveEquation)'
+    end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveSurfaceCAfterGauss(aSmall(:, startColumn:), g_or_c_Small(startColumn:), 1, nQuasiColumn - startColumn + 1, &
       iColumnBeforeSource - startColumn + 1, z(startColumn:))
@@ -700,6 +704,10 @@ subroutine formAndSolveEquation(l, m, largeL, iZoneOfSource, iLayerOfSource, oCo
     if (m == -2 .or. m == -l) then
       call decomposeAByGauss(a(:, startColumn:), 3, nColumn - startColumn + 1, 6, eps, z(startColumn:), &
         w(startColumn:), ll, lli, llj, ier)
+      if (ier /= 0) then
+        write(*,*) 'l, m, ier: ', l, m, ier
+        stop 'Matrix A is singular. (formAndSolveEquation)'
+      end if
     end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveWholeCAfterGauss(a(:, startColumn:), g_or_c(startColumn:), 3, nColumn - startColumn + 1, z(startColumn:))
@@ -731,6 +739,10 @@ subroutine formAndSolveEquation(l, m, largeL, iZoneOfSource, iLayerOfSource, oCo
     if (m == -2 .or. m == -l) then
       call decomposeAByGauss(a(:, startColumn:), 3, nColumn - startColumn + 1, 6, eps, z(startColumn:), &
         w(startColumn:), ll, lli, llj, ier)
+      if (ier /= 0) then
+        write(*,*) 'l, m, ier: ', l, m, ier
+        stop 'Matrix A is singular. (formAndSolveEquation)'
+      end if
     end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveSurfaceCAfterGauss(a(:, startColumn:), g_or_c(startColumn:), 3, nColumn - startColumn + 1, &

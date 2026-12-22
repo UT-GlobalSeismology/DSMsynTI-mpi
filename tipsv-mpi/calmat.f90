@@ -986,9 +986,17 @@ subroutine calg(l, m, coef1, coef2, lsq, ecC0, ecF0, ecL0, ya, yb, yc, yd, ra, r
   if ( l.ne.0 ) then
     call sab1( ya,yb,yc,yd,s,a,b )
     call glu(a,4,4,b,eps,wk,ip,ier)
+    if ( ier.ne.0 ) then
+      write(*,*) 'l, m, ier: ', l, m, ier
+      stop 'Matrix is singular. (calg)'
+    end if
   else
     call sab2( ya,yc,s,a,b )
     call glu(a,2,4,b,eps,wk,ip,ier)
+    if ( ier.ne.0 ) then
+      write(*,*) 'l, m, ier: ', l, m, ier
+      stop 'Matrix is singular. (calg)'
+    end if
     b(3) = b(2)
     b(2) = dcmplx( 0.d0 )
     b(4) = dcmplx( 0.d0 )

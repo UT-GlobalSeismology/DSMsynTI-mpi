@@ -250,6 +250,10 @@ subroutine computeG(l, m, iLayerOfSource, r0, mt, ecL0, coefQmu, aaParts, aSourc
   ! In consecutive m-loops, start from forward substitution (decomposition is skipped).
   if ((m == -2) .or. (m == -l)) then
     call decomposeAByCholesky(aSource(:,:), 3, 1, 2,eps, gdr, ier)
+    if (ier /= 0) then
+      write(*,*) 'l, m, ier: ', l, m, ier
+      stop 'Matrix A near source is singular. (computeG)'
+    end if
   end if
   ! Solve Ac=g (i.e. (omega^2 T - H) c = -g) for grids near source.
   call solveWholeCAfterCholesky(aSource(:,:), 3, 1, 2, gS_or_cS(:), gdr, z)

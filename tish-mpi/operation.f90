@@ -435,6 +435,10 @@ subroutine formAndSolveEquation(l, m, iZoneOfSource, iLayerOfSource, r0, mt, ecL
     ! In consecutive m-loops, start from forward substitution (decomposition is skipped).
     if (m == -2 .or. m == -l) then
       call decomposeAByCholesky(a(:,:), nGrid, 1, 2, eps, dr, ier)
+      if (ier /= 0) then
+        write(*,*) 'l, m, ier: ', l, m, ier
+        stop 'Matrix A is singular. (formAndSolveEquation)'
+      end if
     end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveWholeCAfterCholesky(a(:,:), nGrid, 1, 2, g_or_c(:), dr, z)
@@ -451,6 +455,10 @@ subroutine formAndSolveEquation(l, m, iZoneOfSource, iLayerOfSource, r0, mt, ecL
     ! In consecutive m-loops, start from forward substitution (decomposition is skipped).
     if (m == -2 .or. m == -l) then
       call decomposeAByCholesky(a(:, cutoffGrid:), nGrid - cutoffGrid + 1, 1, 2, eps, dr, ier)
+      if (ier /= 0) then
+        write(*,*) 'l, m, ier: ', l, m, ier
+        stop 'Matrix A is singular. (formAndSolveEquation)'
+      end if
     end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveSurfaceCAfterCholesky(a(:, cutoffGrid:), nGrid - cutoffGrid + 1, 1, 2, iLayerOfSource - cutoffGrid + 1, &
