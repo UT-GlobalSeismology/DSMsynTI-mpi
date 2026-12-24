@@ -16,7 +16,7 @@ subroutine decomposeAByGauss(A, M, N, NN, EPS, Z, W, L, LI, LJ, IER)
 
   complex(8), intent(inout) :: A((M+1)*N)
   integer, intent(in) :: M, N, NN
-  real(8), intent(in) :: EPS
+  real(8), intent(inout) :: EPS  ! Parameter to check singularity of the matrix. When a non-positive value is set, 1.d-14.
   integer, intent(inout) :: L(NN), LI(NN), LJ(NN)
   complex(8), intent(inout) :: Z(M+1), W(M+1)
   integer, intent(out) :: IER  ! Error code.
@@ -24,6 +24,8 @@ subroutine decomposeAByGauss(A, M, N, NN, EPS, Z, W, L, LI, LJ, IER)
   complex(8) :: PIV
 
   IER = 0
+  ! Set the default value for EPS, same as decomposeAByCholesky of tish. (The original dcsymbdl.f had no default value.)
+  if (EPS <= 0.d0) EPS = 1.d-14
   IJ = 0
   do I = 1, M
     IJ = IJ + 1

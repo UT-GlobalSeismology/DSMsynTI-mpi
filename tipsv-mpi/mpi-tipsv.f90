@@ -25,6 +25,7 @@
 
 program tipsv
   use FileIO
+  use iso_fortran_env, only: output_unit   !!!diff from non-mpi
   implicit none
 
   !----------------------------<<constants>>----------------------------
@@ -52,7 +53,7 @@ program tipsv
   real(8) :: qmuOfZone(maxNZone), qkappaOfZone(maxNZone)  ! Qmu and Qkappa of each zone.
 
   ! Variables for the source
-  real(8) :: r0, eqlat, eqlon, mt(3, 3)  ! Depth [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
+  real(8) :: r0, eqlat, eqlon, mt(3, 3)  ! Radius [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
   real(8) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
 
   ! Variables for the receivers
@@ -150,6 +151,7 @@ program tipsv
   complex(8) :: cwork(16 * maxNGridSolid - 16 + 4 * maxNGridFluid - 4)  ! Working array for matrix computations.
   complex(8) :: z(2 * maxNGridSolid + maxNGridFluid), w(2 * maxNGridSolid + maxNGridFluid)
   !::::::::::::::::::::::::::::::::::: Working arrays used when solving linear equations.
+  integer :: inputError  ! Error code from readInput (0: normal).
 
   ! Constants
   real(8) :: eps = -1.d0
@@ -187,7 +189,12 @@ program tipsv
   if (my_rank == 0) then   !!!diff from non-mpi
     call readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, imin, imax, nZone, rminOfZone, rmaxOfZone, &
       rhoPolynomials, vpvPolynomials, vphPolynomials, vsvPolynomials, vshPolynomials, etaPolynomials, qmuOfZone, qkappaOfZone, &
-      r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output)
+      r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output, inputError)
+    ! When the input is invalid, abort all ranks. (Otherwise, the other ranks would wait forever in MPI_BCAST.)
+    if (inputError /= 0) then
+      flush(output_unit)  ! Make sure the error message is output before aborting.
+      call MPI_ABORT(MPI_COMM_WORLD, 1, ierr)
+    end if
   end if
   ! share input values
   call MPI_BCAST(vpvPolynomials, 4 * maxNZone, MPI_DOUBLE_PRECISION, 0, MPI_COMM_WORLD, ierr)   !!!diff from non-mpi
@@ -263,6 +270,8 @@ program tipsv
       close(11)
     end if
   end if
+  ! Wait until rank 0 finishes creating the files, before any rank appends to them.   !!!diff from non-mpi
+  call MPI_BARRIER(MPI_COMM_WORLD, ierr)
 
 
   ! ########################## Option for shallow events ##########################

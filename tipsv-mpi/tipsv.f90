@@ -52,7 +52,7 @@ program tipsv
   real(8) :: qmuOfZone(maxNZone), qkappaOfZone(maxNZone)  ! Qmu and Qkappa of each zone.
 
   ! Variables for the source
-  real(8) :: r0, eqlat, eqlon, mt(3, 3)  ! Depth [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
+  real(8) :: r0, eqlat, eqlon, mt(3, 3)  ! Radius [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
   real(8) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
 
   ! Variables for the receivers
@@ -150,6 +150,7 @@ program tipsv
   complex(8) :: cwork(16 * maxNGridSolid - 16 + 4 * maxNGridFluid - 4)  ! Working array for matrix computations.
   complex(8) :: z(2 * maxNGridSolid + maxNGridFluid), w(2 * maxNGridSolid + maxNGridFluid)
   !::::::::::::::::::::::::::::::::::: Working arrays used when solving linear equations.
+  integer :: inputError  ! Error code from readInput (0: normal).
 
   ! Constants
   real(8) :: eps = -1.d0
@@ -172,7 +173,8 @@ program tipsv
   ! --- read parameters ---
   call readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, imin, imax, nZone, rminOfZone, rmaxOfZone, &
     rhoPolynomials, vpvPolynomials, vphPolynomials, vsvPolynomials, vshPolynomials, etaPolynomials, qmuOfZone, qkappaOfZone, &
-    r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output)
+    r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output, inputError)
+  if (inputError /= 0) stop
 
   ! --- computing the required parameters ---
   rmin = rminOfZone(1)

@@ -21,7 +21,7 @@ mpi-tipsv: $(OBJS0) $(OBJS1)
 
 # For compiling mpi-tipsv.o, check fileio.mod and mpi-tipsv.f90.
 mpi-tipsv.o: mpi-tipsv.f90 fileio.mod
-	$(FC1) $(FFLAGS) -c $< -fdec -o $@
+	$(FC1) $(FFLAGS) -c $< -o $@
 
 # For compiling tipsv.o, check fileio.mod in addition to tipsv.f90.
 tipsv.o: fileio.mod

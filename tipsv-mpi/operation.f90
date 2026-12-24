@@ -198,7 +198,7 @@ subroutine omegaLoopForShallowEvent(omega, omegaI, maxL, maxNGridSolid, maxNGrid
   real(8), intent(in) :: vsvPolynomials(4,nZone), vshPolynomials(4,nZone), etaPolynomials(4,nZone)
   !:::::::::::::::::::::::::::::::::::::::::: Polynomial functions of rho [g/cm^3], vpv, vph, vsv, vsh [km/s], and eta structure.
   real(8), intent(in) :: qmuOfZone(nZone), qkappaOfZone(nZone)  ! Qmu and Qkappa of each zone.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
   real(8), intent(in) :: ratc  ! Threshold amplitude ratio for vertical grid cut-off.
   real(8), intent(in) :: ratl  ! Threshold amplitude ratio for angular order cut-off.
@@ -366,6 +366,8 @@ subroutine omegaLoopForShallowEvent(omega, omegaI, maxL, maxNGridSolid, maxNGrid
     if (mod(l, 100) == 0) then
       call computeCutoffColumn(nZone, phaseOfZone(:), nGrid, oGridOfZone(:), nColumn, oColumnOfZone(:), &
         amplitudeAtColumn(:), ratc, cutoffColumn)
+      ! The cut-off column must not be above the source, so that the source is inside the region to solve.
+      cutoffColumn = min(cutoffColumn, oColumnOfSource - 2)
     end if
 
   end do  ! l-loop
@@ -403,7 +405,7 @@ subroutine omegaLoop(omega, omegaI, maxL, maxNGridSolid, maxNGridFluid, &
   real(8), intent(in) :: vsvPolynomials(4,nZone), vshPolynomials(4,nZone), etaPolynomials(4,nZone)
   !:::::::::::::::::::::::::::::::::::::::::: Polynomial functions of rho [g/cm^3], vpv, vph, vsv, vsh [km/s], and eta structure.
   real(8), intent(in) :: qmuOfZone(nZone), qkappaOfZone(nZone)  ! Qmu and Qkappa of each zone.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
   integer, intent(in) :: nReceiver  ! Number of receivers.
   real(8), intent(in) :: theta(nReceiver), phi(nReceiver)  ! Colatitude and longitude of receiver with event at north pole [rad].
@@ -599,6 +601,8 @@ subroutine omegaLoop(omega, omegaI, maxL, maxNGridSolid, maxNGridFluid, &
     if (mod(l, 100) == 0) then
       call computeCutoffColumn(nZone, phaseOfZone(:), nGrid, oGridOfZone(:), nColumn, oColumnOfZone(:), &
         amplitudeAtColumn(:), ratc, cutoffColumn)
+      ! The cut-off column must not be above the source, so that the source is inside the region to solve.
+      cutoffColumn = min(cutoffColumn, oColumnOfSource - 2)
     end if
 
   end do  ! l-loop
@@ -624,7 +628,7 @@ subroutine formAndSolveEquation(l, m, largeL, iZoneOfSource, iLayerOfSource, oCo
   integer, intent(in) :: iZoneOfSource  ! Which zone the source is in.
   integer, intent(in) :: iLayerOfSource  ! Which layer the source is in.
   integer, intent(in) :: oColumnOfSource  ! Index of the first column in the band matrix for the layer with source.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecC0, ecF0, ecL0  ! Elastic moduli C, F, and L at source position [10^10 dyn/cm^2 = GPa].
   complex(8), intent(in) :: ya(4), yb(4), yc(4), yd(4)
   real(8), intent(in) :: rmin  ! Minimum radius of region considered [km].
@@ -672,6 +676,10 @@ subroutine formAndSolveEquation(l, m, largeL, iZoneOfSource, iLayerOfSource, oCo
     ! Decompose matrix A.
     call decomposeAByGauss(aSmall(:, startColumn:), 1, nQuasiColumn - startColumn + 1, 1, eps, z(startColumn:), &
       w(startColumn:), ll, lli, llj, ier)
+    if (ier /= 0) then
+      write(*,*) 'l, m, ier: ', l, m, ier
+      stop 'Matrix A is singular. (formAndSolveEquation)'
+    end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveSurfaceCAfterGauss(aSmall(:, startColumn:), g_or_c_Small(startColumn:), 1, nQuasiColumn - startColumn + 1, &
       iColumnBeforeSource - startColumn + 1, z(startColumn:))
@@ -696,6 +704,10 @@ subroutine formAndSolveEquation(l, m, largeL, iZoneOfSource, iLayerOfSource, oCo
     if (m == -2 .or. m == -l) then
       call decomposeAByGauss(a(:, startColumn:), 3, nColumn - startColumn + 1, 6, eps, z(startColumn:), &
         w(startColumn:), ll, lli, llj, ier)
+      if (ier /= 0) then
+        write(*,*) 'l, m, ier: ', l, m, ier
+        stop 'Matrix A is singular. (formAndSolveEquation)'
+      end if
     end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveWholeCAfterGauss(a(:, startColumn:), g_or_c(startColumn:), 3, nColumn - startColumn + 1, z(startColumn:))
@@ -727,6 +739,10 @@ subroutine formAndSolveEquation(l, m, largeL, iZoneOfSource, iLayerOfSource, oCo
     if (m == -2 .or. m == -l) then
       call decomposeAByGauss(a(:, startColumn:), 3, nColumn - startColumn + 1, 6, eps, z(startColumn:), &
         w(startColumn:), ll, lli, llj, ier)
+      if (ier /= 0) then
+        write(*,*) 'l, m, ier: ', l, m, ier
+        stop 'Matrix A is singular. (formAndSolveEquation)'
+      end if
     end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveSurfaceCAfterGauss(a(:, startColumn:), g_or_c(startColumn:), 3, nColumn - startColumn + 1, &
