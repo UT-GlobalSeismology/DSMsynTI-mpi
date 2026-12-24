@@ -6,7 +6,7 @@
 !----------------------------------------------------------------------------------------------------------------------------
 subroutine readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, imin, imax, &
   nZone, rminOfZone, rmaxOfZone, rhoPolynomials, vsvPolynomials, vshPolynomials, qmuOfZone, &
-  r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output)
+  r0, eqlat, eqlon, mt, nReceiver, lat, lon, theta, phi, output, ier)
 !----------------------------------------------------------------------------------------------------------------------------
   implicit none
   character(len=80), parameter :: tmpfile = 'workSH.txt'
@@ -24,14 +24,18 @@ subroutine readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, i
   real(8), intent(out) :: rhoPolynomials(4,*), vsvPolynomials(4,*), vshPolynomials(4,*)
   !:::::::::::::::::::::::::::::::::::::::::::::::::::::::: Polynomial functions of rho [g/cm^3], vsv, and vsh [km/s] structure.
   real(8), intent(out) :: qmuOfZone(*)  ! Qmu of each zone.
-  real(8), intent(out) :: r0, eqlat, eqlon, mt(3,3)  ! Depth [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(out) :: r0, eqlat, eqlon, mt(3,3)  ! Radius [km], coordinates [deg], and moment tensor [10^25 dyn cm] of source.
   integer, intent(out) :: nReceiver  ! Number of receivers.
   real(8), intent(out) :: lat(*), lon(*)  ! Coordinates [deg] of receivers.
   real(8), intent(out) :: theta(*), phi(*)  ! Colatitude and longitude of receivers with event at north pole [rad].
   character(len=80), intent(out) :: output(*)  ! Output file names.
+  integer, intent(out) :: ier  ! Error code (0: normal, 1: invalid input). The caller must stop the program when it is not 0.
 
   integer :: i
   character(len=80) :: dummy
+
+  ! Initialize error code.
+  ier = 0
 
   ! Open temporary file.
   open(unit=11, file=tmpfile, status='unknown')
@@ -58,10 +62,22 @@ subroutine readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, i
   read(11,*) omegaI  ! adamp (for artificial damping)
   omegaI = -log(omegaI) / tlen  ! omegai [1/s]
   read(11,*) imin, imax  ! index of minimum and maximum frequency
+  ! Check ratc here, because the cut-off grid cannot be found when it is 1 or larger.
+  if (ratc >= 1.d0) then
+    write(*,*) 'ratc must be smaller than 1. (readInput)'
+    ier = 1
+    close(11)
+    return
+  end if
 
   ! earth structure
   read(11,*) nZone
-  if (nZone > maxNZone) stop 'nZone is too large. (readInput)'
+  if (nZone > maxNZone) then
+    write(*,*) 'nZone is too large. (readInput)'
+    ier = 1
+    close(11)
+    return
+  end if
   do i = 1, nZone
     read(11,*) rminOfZone(i), rmaxOfZone(i), &
       rhoPolynomials(1,i), rhoPolynomials(2,i), rhoPolynomials(3,i), rhoPolynomials(4,i)
@@ -75,10 +91,30 @@ subroutine readInput(maxNZone, maxNReceiver, tlen, np, re, ratc, ratl, omegaI, i
 
   ! receivers
   read(11,*) nReceiver
-  if (nReceiver > maxNReceiver) stop 'nReceiver is too large. (readInput)'
+  if (nReceiver > maxNReceiver) then
+    write(*,*) 'nReceiver is too large. (readInput)'
+    ier = 1
+    close(11)
+    return
+  end if
   do i = 1, nReceiver
     read(11,*) lat(i), lon(i)
+    ! Check latitudes here, because computeThetaPhi stops the program (only on rank 0 in MPI versions) when they are invalid.
+    if (eqlat < -90.d0 .or. 90.d0 < eqlat .or. lat(i) < -90.d0 .or. 90.d0 < lat(i)) then
+      write(*,*) 'Latitude is out of range. (readInput)'
+      ier = 1
+      close(11)
+      return
+    end if
     call computeThetaPhi(eqlat, eqlon, lat(i), lon(i), theta(i), phi(i))
+    ! Check that the receiver is not at the epicenter or antipode, where horizontal components cannot be defined.
+    !  (sin(theta) < 1.d-6 means within about 6 m from these points on the Earth's surface.)
+    if (sin(theta(i)) < 1.d-6) then
+      write(*,*) 'Receiver is too close to the epicenter or antipode. (readInput)'
+      ier = 1
+      close(11)
+      return
+    end if
   end do
 
   do i = 1, nReceiver

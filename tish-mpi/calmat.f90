@@ -203,7 +203,7 @@ subroutine computeG(l, m, iLayerOfSource, r0, mt, ecL0, coefQmu, aaParts, aSourc
   integer, intent(in) :: l  ! Angular order.
   integer, intent(in) :: m  ! Azimuthal order.
   integer, intent(in) :: iLayerOfSource  ! Which layer the source is in.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecL0  ! Elastic modulus L at source position [10^10 dyn/cm^2 = GPa].
   complex(8), intent(in) :: coefQmu  ! Coefficient to multiply to elastic moduli for attenuation.
   complex(8), intent(in) :: aaParts(4), aSourceParts(8)  ! Unassembled A matrix [10^12 kg/s^2].
@@ -250,6 +250,10 @@ subroutine computeG(l, m, iLayerOfSource, r0, mt, ecL0, coefQmu, aaParts, aSourc
   ! In consecutive m-loops, start from forward substitution (decomposition is skipped).
   if ((m == -2) .or. (m == -l)) then
     call decomposeAByCholesky(aSource(:,:), 3, 1, 2,eps, gdr, ier)
+    if (ier /= 0) then
+      write(*,*) 'l, m, ier: ', l, m, ier
+      stop 'Matrix A near source is singular. (computeG)'
+    end if
   end if
   ! Solve Ac=g (i.e. (omega^2 T - H) c = -g) for grids near source.
   call solveWholeCAfterCholesky(aSource(:,:), 3, 1, 2, gS_or_cS(:), gdr, z)

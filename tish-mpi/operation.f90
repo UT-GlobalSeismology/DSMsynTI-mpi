@@ -127,7 +127,7 @@ subroutine omegaLoopForShallowEvent(omega, omegaI, maxL, nZone, rmaxOfZone, vsvP
   real(8), intent(in) :: rmaxOfZone(nZone)  ! Upper radii of each zone [km].
   real(8), intent(in) :: vsvPolynomials(4,nZone)  ! Polynomial function of vsv [km/s] structure.
   real(8), intent(in) :: qmuOfZone(nZone)  ! Qmu of each zone.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecL0  ! Elastic modulus L at source position [10^10 dyn/cm^2 = GPa].
   real(8), intent(in) :: ratc  ! Threshold amplitude ratio for vertical grid cut-off.
   real(8), intent(in) :: ratl  ! Threshold amplitude ratio for angular order cut-off.
@@ -230,6 +230,8 @@ subroutine omegaLoopForShallowEvent(omega, omegaI, maxL, nZone, rmaxOfZone, vsvP
     ! Decide cut-off depth (at a certain interval of l).
     if (mod(l, 100) == 0) then
       call computeCutoffGrid(nGrid, amplitudeAtGrid(:), ratc, cutoffGrid)
+      ! The cut-off grid must not be above the source, so that the source is inside the region to solve.
+      cutoffGrid = min(cutoffGrid, iLayerOfSource)
     end if
 
   end do  ! l-loop
@@ -257,7 +259,7 @@ subroutine omegaLoop(omega, omegaI, maxL, nZone, rmaxOfZone, vsvPolynomials, qmu
   real(8), intent(in) :: rmaxOfZone(nZone)  ! Upper radii of each zone [km].
   real(8), intent(in) :: vsvPolynomials(4,nZone)  ! Polynomial function of vsv [km/s] structure.
   real(8), intent(in) :: qmuOfZone(nZone)  ! Qmu of each zone.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecL0  ! Elastic modulus L at source position [10^10 dyn/cm^2 = GPa].
   integer, intent(in) :: nReceiver  ! Number of receivers.
   real(8), intent(in) :: theta(nReceiver), phi(nReceiver)  ! Colatitude and longitude of receiver with event at north pole [rad].
@@ -382,6 +384,8 @@ subroutine omegaLoop(omega, omegaI, maxL, nZone, rmaxOfZone, vsvPolynomials, qmu
     ! Decide cut-off depth (at a certain interval of l).
     if (mod(l, 100) == 0) then
       call computeCutoffGrid(nGrid, amplitudeAtGrid(:), ratc, cutoffGrid)
+      ! The cut-off grid must not be above the source, so that the source is inside the region to solve.
+      cutoffGrid = min(cutoffGrid, iLayerOfSource)
     end if
 
   end do  ! l-loop
@@ -404,7 +408,7 @@ subroutine formAndSolveEquation(l, m, iZoneOfSource, iLayerOfSource, r0, mt, ecL
   integer, intent(in) :: m  ! Azimuthal order.
   integer, intent(in) :: iZoneOfSource  ! Which zone the source is in.
   integer, intent(in) :: iLayerOfSource  ! Which layer the source is in.
-  real(8), intent(in) :: r0, mt(3,3)  ! Depth [km] and moment tensor [10^25 dyn cm] of source.
+  real(8), intent(in) :: r0, mt(3,3)  ! Radius [km] and moment tensor [10^25 dyn cm] of source.
   real(8), intent(in) :: ecL0  ! Elastic modulus L at source position [10^10 dyn/cm^2 = GPa].
   complex(8), intent(in) :: coefQmu(*)  ! Coefficients to multiply to elastic moduli for attenuation at each zone.
   complex(8), intent(in) :: aaParts(4), aSourceParts(8)  ! Unassembled A matrix [10^12 kg/s^2].
@@ -431,6 +435,10 @@ subroutine formAndSolveEquation(l, m, iZoneOfSource, iLayerOfSource, r0, mt, ecL
     ! In consecutive m-loops, start from forward substitution (decomposition is skipped).
     if (m == -2 .or. m == -l) then
       call decomposeAByCholesky(a(:,:), nGrid, 1, 2, eps, dr, ier)
+      if (ier /= 0) then
+        write(*,*) 'l, m, ier: ', l, m, ier
+        stop 'Matrix A is singular. (formAndSolveEquation)'
+      end if
     end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveWholeCAfterCholesky(a(:,:), nGrid, 1, 2, g_or_c(:), dr, z)
@@ -447,6 +455,10 @@ subroutine formAndSolveEquation(l, m, iZoneOfSource, iLayerOfSource, r0, mt, ecL
     ! In consecutive m-loops, start from forward substitution (decomposition is skipped).
     if (m == -2 .or. m == -l) then
       call decomposeAByCholesky(a(:, cutoffGrid:), nGrid - cutoffGrid + 1, 1, 2, eps, dr, ier)
+      if (ier /= 0) then
+        write(*,*) 'l, m, ier: ', l, m, ier
+        stop 'Matrix A is singular. (formAndSolveEquation)'
+      end if
     end if
     ! Solve Ac=g (i.e. (omega^2 T - H) c = -g).
     call solveSurfaceCAfterCholesky(a(:, cutoffGrid:), nGrid - cutoffGrid + 1, 1, 2, iLayerOfSource - cutoffGrid + 1, &
